@@ -5,7 +5,6 @@ const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
-// Import routes
 const employeeRoutes = require("./routes/employeeRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -14,16 +13,15 @@ const jobRoutes = require("./routes/jobRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 
-// Initialize Express
 const app = express();
 
 // Trust Render reverse proxy
 app.set("trust proxy", 1);
 
-// Security middleware
+// Security
 app.use(helmet());
 
-// CORS configuration
+// CORS
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
@@ -31,20 +29,11 @@ app.use(
   })
 );
 
-// Handle preflight requests
-app.options(
-  "*",
-  cors({
-    origin: process.env.CLIENT_URL,
-    credentials: true,
-  })
-);
-
-// Body parser middleware
+// Body parsing
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Cookie parser
+// Cookies
 app.use(cookieParser());
 
 // General API rate limiter
@@ -65,7 +54,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// API routes
+// Routes
 app.use("/api/employee", employeeRoutes);
 app.use("/api/company", companyRoutes);
 app.use("/api/admin", adminRoutes);
@@ -90,5 +79,4 @@ app.use((req, res) => {
   });
 });
 
-// Export app
 module.exports = app;
