@@ -1,0 +1,31 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #173d24;
+  --color-brand-light: #397b43;
+  --color-leaf: #a5d995;
+  --color-leaf-soft: #eaf7e8;
+  --color-page: #f4f9f1;
+  --font-sans: "DM Sans", sans-serif;
+  --font-heading: "Manrope", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: "DM Sans", sans-serif;
+  background: #f4f9f1;
+  color: #26352a;
+}
+
+button, input, select {
+  font: inherit;
+}
