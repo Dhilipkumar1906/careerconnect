@@ -34,8 +34,9 @@ const protect = async (req, res, next) => {
     };
 
     next();
-
   } catch (error) {
+    console.error("Authentication Error:", error.message);
+
     return res.status(401).json({
       success: false,
       message: "Invalid or expired authentication token",
@@ -43,7 +44,6 @@ const protect = async (req, res, next) => {
   }
 };
 
-// ROLE AUTHORIZATION
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {

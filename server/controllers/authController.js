@@ -3,10 +3,11 @@ const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 const generateToken = require("../utils/generateToken");
 
+// Cookie configuration for local and production
 const cookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   path: "/",
   maxAge: 24 * 60 * 60 * 1000,
 });
@@ -38,7 +39,6 @@ const registerUser = async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(normalizedEmail)) {
@@ -89,7 +89,6 @@ const registerUser = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -171,9 +170,8 @@ const loginUser = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
-    console.error("Login Error:", error.message);
+    console.error("Login Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -213,8 +211,9 @@ const getCurrentUser = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
+    console.error("Get Current User Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Unable to fetch user",
