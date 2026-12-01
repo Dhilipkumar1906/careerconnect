@@ -5,6 +5,7 @@ const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 
+// Import routes
 const employeeRoutes = require("./routes/employeeRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -13,27 +14,44 @@ const jobRoutes = require("./routes/jobRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 
+// Initialize Express
 const app = express();
 
 // Trust Render reverse proxy
 app.set("trust proxy", 1);
 
-// Security
+// Allowed frontend origins
+const allowedOrigins = [
+  "https://careerconnect-silk.vercel.app",
+  "http://localhost:5173",
+];
+
+// CORS configuration
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    console.error("CORS blocked origin:", origin);
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
+// Security middleware
 app.use(helmet());
 
-// CORS
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL,
-    credentials: true,
-  })
-);
+// CORS must run before rate limiting and routes
+app.use(cors(corsOptions));
 
-// Body parsing
+// Body parser
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Cookies
+// Cookie parser
 app.use(cookieParser());
 
 // General API rate limiter
@@ -54,7 +72,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Routes
+// API routes
 app.use("/api/employee", employeeRoutes);
 app.use("/api/company", companyRoutes);
 app.use("/api/admin", adminRoutes);
@@ -76,6 +94,19 @@ app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: "API endpoint not found",
+  });
+});
+
+// Error handler
+app.use((err, req, res, next) => {
+  console.error("API Error:", err.message);
+
+  res.status(err.status || 500).json({
+    success: false,
+    message:
+      process.env.NODE_ENV === "production"
+        ? "Something went wrong"
+        : err.message,
   });
 });
 
