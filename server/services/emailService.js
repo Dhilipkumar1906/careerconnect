@@ -1,23 +1,42 @@
 
 const nodemailer = require("nodemailer");
 
-// Gmail SMTP transporter
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const createTransporter = () => {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    throw new Error("EMAIL_USER or EMAIL_PASS is missing");
+  }
 
-// Reusable email sending function
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS.replace(/\s/g, ""),
+    },
+    connectionTimeout: 20000,
+    greetingTimeout: 20000,
+    socketTimeout: 30000,
+  });
+};
+
+let transporter;
+
+const getTransporter = () => {
+  if (!transporter) {
+    transporter = createTransporter();
+  }
+  return transporter;
+};
+
+// Send email
 const sendEmail = async ({ to, subject, html, text }) => {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      throw new Error("Email credentials are missing in .env");
+    if (!to || !subject || (!html && !text)) {
+      throw new Error("Recipient, subject and email content are required");
     }
 
-    const info = await transporter.sendMail({
+    const mailer = getTransporter();
+
+    const info = await mailer.sendMail({
       from: `"CareerConnect" <${process.env.EMAIL_USER}>`,
       to,
       subject,
@@ -25,14 +44,23 @@ const sendEmail = async ({ to, subject, html, text }) => {
       html,
     });
 
-    console.log("Email sent successfully:", info.messageId);
+    console.log("Email sent successfully:", {
+      messageId: info.messageId,
+      accepted: info.accepted,
+      rejected: info.rejected,
+    });
 
     return {
       success: true,
       messageId: info.messageId,
     };
   } catch (error) {
-    console.error("Email sending failed:", error.message);
+    console.error("Email sending failed:", {
+      message: error.message,
+      code: error.code,
+      command: error.command,
+      responseCode: error.responseCode,
+    });
 
     return {
       success: false,
@@ -44,11 +72,20 @@ const sendEmail = async ({ to, subject, html, text }) => {
 // Verify Gmail SMTP connection
 const verifyEmailConnection = async () => {
   try {
-    await transporter.verify();
+    const mailer = getTransporter();
+
+    await mailer.verify();
+
     console.log("CareerConnect email service connected successfully!");
+
     return true;
   } catch (error) {
-    console.error("Email connection failed:", error.message);
+    console.error("Email connection failed:", {
+      message: error.message,
+      code: error.code,
+      responseCode: error.responseCode,
+    });
+
     return false;
   }
 };
