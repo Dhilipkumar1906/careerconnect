@@ -71,7 +71,7 @@ export default function Home() {
 
         // Public jobs API also returns suspended records for moderation visibility.
         // The public homepage should only promote active opportunities.
-        const response = await api.get("/jobs");
+        const response = await api.get("/jobs?homepage=true");
         const publicJobs = response.data.jobs || [];
 
         const activeJobs = publicJobs

@@ -366,7 +366,27 @@ exports.saveJob = async (req, res) => {
     const approvedCompanies = await CompanyProfile.find({
       verificationStatus: "approved",
     }).distinct("_id");
+    // Lightweight homepage jobs query
+if (req.query.homepage === "true") {
+  const jobs = await Job.find({
+    company: { $in: approvedCompanies },
+    status: "active",
+    applicationDeadline: { $gte: new Date() },
+  })
+    .select(
+      "title company location jobType experience description skills createdAt"
+    )
+    .populate("company", "companyName logo")
+    .sort({ createdAt: -1 })
+    .limit(3)
+    .lean();
 
+  return res.status(200).json({
+    success: true,
+    total: jobs.length,
+    jobs,
+  });
+}
     const job = await Job.findOne({
       _id: jobId,
       status: "active",
