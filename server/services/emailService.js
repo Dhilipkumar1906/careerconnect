@@ -1,66 +1,48 @@
 
-const nodemailer = require("nodemailer");
-
-const createTransporter = () => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    throw new Error("EMAIL_USER or EMAIL_PASS is missing");
-  }
-
-  return nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS.replace(/\s/g, ""),
-    },
-    connectionTimeout: 20000,
-    greetingTimeout: 20000,
-    socketTimeout: 30000,
-  });
-};
-
-let transporter;
-
-const getTransporter = () => {
-  if (!transporter) {
-    transporter = createTransporter();
-  }
-  return transporter;
-};
-
-// Send email
 const sendEmail = async ({ to, subject, html, text }) => {
   try {
-    if (!to || !subject || (!html && !text)) {
-      throw new Error("Recipient, subject and email content are required");
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.EMAIL_FROM;
+
+    if (!apiKey || !from) {
+      throw new Error("Resend environment variables are missing");
     }
 
-    const mailer = getTransporter();
+    if (!to || !subject || (!html && !text)) {
+      throw new Error("Missing required email fields");
+    }
 
-    const info = await mailer.sendMail({
-      from: `"CareerConnect" <${process.env.EMAIL_USER}>`,
-      to,
-      subject,
-      text,
-      html,
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: Array.isArray(to) ? to : [to],
+        subject,
+        html,
+        text,
+      }),
     });
 
-    console.log("Email sent successfully:", {
-      messageId: info.messageId,
-      accepted: info.accepted,
-      rejected: info.rejected,
-    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || JSON.stringify(result)
+      );
+    }
+
+    console.log("Email sent successfully:", result.id);
 
     return {
       success: true,
-      messageId: info.messageId,
+      messageId: result.id,
     };
   } catch (error) {
-    console.error("Email sending failed:", {
-      message: error.message,
-      code: error.code,
-      command: error.command,
-      responseCode: error.responseCode,
-    });
+    console.error("Email sending failed:", error.message);
 
     return {
       success: false,
@@ -69,25 +51,18 @@ const sendEmail = async ({ to, subject, html, text }) => {
   }
 };
 
-// Verify Gmail SMTP connection
 const verifyEmailConnection = async () => {
-  try {
-    const mailer = getTransporter();
+  const configured = Boolean(
+    process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+  );
 
-    await mailer.verify();
+  console.log(
+    configured
+      ? "CareerConnect Resend email configuration loaded!"
+      : "Resend email configuration missing!"
+  );
 
-    console.log("CareerConnect email service connected successfully!");
-
-    return true;
-  } catch (error) {
-    console.error("Email connection failed:", {
-      message: error.message,
-      code: error.code,
-      responseCode: error.responseCode,
-    });
-
-    return false;
-  }
+  return configured;
 };
 
 module.exports = {
